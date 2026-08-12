@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Simulador de Economia — Energia Solar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F7F9F7;
+    --bg-soft: #FFFFFF;
+    --panel: #FFFFFF;
+    --panel-2: #F3F7F3;
+    --panel-3: #EDF4ED;
+    --line: rgba(0,0,0,0.08);
+    --line-strong: rgba(0,0,0,0.14);
+    --text: #111C14;
+    --text-dim: #4A5E4D;
+    --text-faint: #8FA591;
+    --green: #193a11;
+    --green-mid: #193a11;
+    --green-light: #2a5a1c;
+    --green-soft: rgba(25,58,17,0.10);
+    --green-softer: rgba(25,58,17,0.06);
+    --green-border: rgba(25,58,17,0.20);
+    --amber: #C97A00;
+    --amber-soft: rgba(201,122,0,0.09);
+    --red: #C0392B;
+    --red-soft: rgba(192,57,43,0.09);
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 16px rgba(0,0,0,0.07), 0 1px 4px rgba(0,0,0,0.05);
+    --shadow-lg: 0 8px 32px rgba(0,0,0,0.09), 0 2px 8px rgba(0,0,0,0.05);
+    --radius: 12px;
+    --radius-lg: 20px;
+    --font-display: 'Sora', sans-serif;
+    --font-body: 'Inter', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  html, body { height: 100%; }
+
+  body {
+    font-family: var(--font-body);
+    background: var(--bg);
+    background-image:
+      radial-gradient(ellipse at 10% 0%, rgba(34,160,69,0.06), transparent 50%),
+      radial-gradient(ellipse at 90% 100%, rgba(34,160,69,0.04), transparent 50%);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 2rem 1rem 3rem;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 640px;
+  }
+
+  /* ── Top bar ── */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.25rem;
+    padding: 0 0.25rem;
+  }
+  .topbar-brand {
+    display: flex; align-items: center; gap: 10px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    font-weight: 500;
+  }
+  .brand-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--green-mid);
+    box-shadow: 0 0 0 4px rgba(34,160,69,0.15);
+  }
+  .topbar-step {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-faint);
+    letter-spacing: 0.08em;
+  }
+
+  /* ── Progress ── */
+  .progress-track {
+    height: 3px;
+    background: rgba(0,0,0,0.07);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 1.75rem;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #193a11, #2a5a1c);
+    border-radius: 2px;
+    transition: width 0.55s cubic-bezier(.65,0,.35,1);
+    width: 0%;
+  }
+
+  /* ── Panel ── */
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: 2.25rem;
+    box-shadow: var(--shadow-md);
+    position: relative;
+    overflow: hidden;
+  }
+  .panel::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #193a11, #2a5a1c);
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  }
+
+  .step { display: none; }
+  .step.active {
+    display: block;
+    animation: stepIn 0.4s cubic-bezier(.22,1,.36,1);
+  }
+  @keyframes stepIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── Eyebrow pill ── */
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--green);
+    background: var(--green-soft);
+    border: 1px solid var(--green-border);
+    padding: 5px 12px;
+    border-radius: 99px;
+    margin-bottom: 1.5rem;
+    font-weight: 500;
+  }
+  .eyebrow svg { width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ── Intro ── */
+  .intro-title {
+    font-family: var(--font-display);
+    font-size: 29px;
+    font-weight: 700;
+    line-height: 1.22;
+    letter-spacing: -0.02em;
+    margin-bottom: 1rem;
+    color: var(--text);
+  }
+  .intro-title em {
+    font-style: normal;
+    color: var(--green-mid);
+  }
+  .intro-sub {
+    font-size: 15px;
+    color: var(--text-dim);
+    line-height: 1.7;
+    margin-bottom: 2rem;
+    max-width: 48ch;
+  }
+  .intro-meta {
+    display: flex;
+    gap: 1.5rem;
+    margin-bottom: 2.25rem;
+    flex-wrap: wrap;
+    padding: 16px 18px;
+    background: var(--panel-2);
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+  }
+  .intro-meta-item {
+    display: flex; flex-direction: column; gap: 3px;
+  }
+  .intro-meta-item .num {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    color: var(--green-mid);
+    font-weight: 500;
+  }
+  .intro-meta-item .lbl {
+    font-size: 11.5px;
+    color: var(--text-faint);
+  }
+
+  /* ── Questions ── */
+  .q-tag {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    margin-bottom: 0.75rem;
+    font-weight: 500;
+  }
+  .question {
+    font-family: var(--font-display);
+    font-size: 21px;
+    font-weight: 600;
+    line-height: 1.35;
+    margin-bottom: 1.75rem;
+    letter-spacing: -0.01em;
+    color: var(--text);
+  }
+
+  /* ── Options ── */
+  .options { display: flex; flex-direction: column; gap: 9px; margin-bottom: 1.75rem; }
+  .opt-btn {
+    padding: 14px 16px;
+    border-radius: 10px;
+    border: 1.5px solid var(--line);
+    background: var(--panel-2);
+    color: var(--text);
+    font-size: 14.5px;
+    font-family: var(--font-body);
+    font-weight: 500;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px;
+    box-shadow: var(--shadow-sm);
+  }
+  .opt-btn:hover {
+    border-color: var(--green-border);
+    background: var(--green-softer);
+    box-shadow: 0 2px 8px rgba(34,160,69,0.08);
+  }
+  .opt-btn.selected {
+    border-color: var(--green-mid);
+    background: var(--green-soft);
+    box-shadow: 0 0 0 3px rgba(34,160,69,0.08);
+  }
+  .opt-label { display: flex; align-items: center; gap: 12px; }
+  .opt-idx {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-faint);
+    width: 18px;
+  }
+  .opt-btn.selected .opt-idx { color: var(--green); }
+  .check {
+    width: 20px; height: 20px; border-radius: 50%;
+    border: 1.5px solid var(--line-strong);
+    background: white;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.15s;
+  }
+  .opt-btn.selected .check {
+    background: var(--green-mid);
+    border-color: var(--green-mid);
+  }
+  .check svg { width: 11px; height: 11px; stroke: white; fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+  .opt-btn.selected .check svg { opacity: 1; }
+
+  /* ── Nav buttons ── */
+  .nav { display: flex; gap: 10px; }
+  .btn-back {
+    padding: 13px 16px;
+    border-radius: var(--radius);
+    border: 1.5px solid var(--line);
+    background: white;
+    color: var(--text-dim);
+    font-size: 15px;
+    font-family: var(--font-body);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s, border-color 0.15s;
+    box-shadow: var(--shadow-sm);
+  }
+  .btn-back:hover { background: var(--panel-2); border-color: var(--line-strong); }
+  .btn-back svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .btn-next {
+    flex: 1;
+    padding: 13px;
+    border-radius: var(--radius);
+    background: var(--green-mid);
+    color: white;
+    border: none;
+    font-size: 14.5px;
+    font-weight: 600;
+    font-family: var(--font-body);
+    cursor: pointer;
+    transition: background 0.15s, box-shadow 0.15s;
+    box-shadow: 0 2px 8px rgba(25,58,17,0.30);
+    letter-spacing: 0.01em;
+  }
+  .btn-next:hover:not(:disabled) {
+    background: #122b0d;
+    box-shadow: 0 4px 16px rgba(25,58,17,0.35);
+  }
+  .btn-next:disabled {
+    background: var(--panel-3);
+    color: var(--text-faint);
+    cursor: default;
+    box-shadow: none;
+  }
+  .btn-next.full { width: 100%; }
+
+  /* ── Section dividers ── */
+  .section-label {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    margin: 2rem 0 0.85rem;
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 500;
+  }
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--line);
+  }
+
+  /* ── Result head ── */
+  .result-head { margin-bottom: 1.75rem; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 5px 13px; border-radius: 99px;
+    font-family: var(--font-mono);
+    font-size: 10.5px; font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+    border: 1px solid transparent;
+  }
+  .badge-alto { background: var(--green-soft); color: var(--green); border-color: var(--green-border); }
+  .badge-medio { background: var(--amber-soft); color: var(--amber); border-color: rgba(201,122,0,0.20); }
+  .badge-baixo { background: var(--red-soft); color: var(--red); border-color: rgba(192,57,43,0.20); }
+  .badge svg { width: 11px; height: 11px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .result-title {
+    font-family: var(--font-display);
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    line-height: 1.25;
+    margin-bottom: 0.6rem;
+    color: var(--text);
+  }
+  .result-msg {
+    font-size: 14.5px;
+    color: var(--text-dim);
+    line-height: 1.7;
+    max-width: 50ch;
+  }
+
+  /* ── Metrics ── */
+  .metric-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+  }
+  .metric-card {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 15px;
+    display: flex; flex-direction: column; gap: 9px;
+    box-shadow: var(--shadow-sm);
+  }
+  .metric-icon {
+    width: 28px; height: 28px;
+    border-radius: 8px;
+    background: var(--green-soft);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .metric-icon svg { width: 14px; height: 14px; stroke: var(--green-mid); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .metric-label {
+    font-size: 11.5px; color: var(--text-faint);
+    line-height: 1.4;
+  }
+  .metric-val {
+    font-family: var(--font-mono);
+    font-size: 15.5px; font-weight: 500; color: var(--text);
+    line-height: 1.3;
+  }
+  .metric-card-wide {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .metric-card-wide .metric-icon { flex-shrink: 0; margin-top: 2px; }
+  .metric-card-wide .metric-label { margin-bottom: 2px; }
+  .metric-card-wide > div:not(.metric-icon) { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+  .metric-text {
+    font-size: 13px;
+    color: var(--text-dim);
+    line-height: 1.65;
+  }
+
+  /* ── Footer ── */
+  .site-footer {
+    width: 100%;
+    margin-top: 2.5rem;
+    padding: 2rem 1rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+  }
+  .footer-img {
+    height: 56px;
+    width: auto;
+    object-fit: contain;
+    display: block;
+    opacity: 0.9;
+  }
+
+
+  /* ── Insight ── */
+  .insight-box {
+    border: 1px solid var(--green-border);
+    border-left: 3px solid var(--green-mid);
+    padding: 15px 17px;
+    background: var(--green-softer);
+    border-radius: 0 var(--radius) var(--radius) 0;
+  }
+  .insight-box p { font-size: 13.5px; color: var(--text-dim); line-height: 1.75; }
+  .insight-box p strong { color: var(--green); font-weight: 600; }
+
+  /* ── CTAs ── */
+  .cta-row {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 2.25rem;
+  }
+  .cta-primary {
+    width: 100%; padding: 15px;
+    border-radius: var(--radius);
+    background: var(--green-mid);
+    color: white; border: none;
+    font-size: 15px; font-weight: 600;
+    font-family: var(--font-body);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 9px;
+    transition: background 0.15s, box-shadow 0.15s;
+    text-decoration: none;
+    box-shadow: 0 3px 12px rgba(25,58,17,0.30);
+    letter-spacing: 0.01em;
+  }
+  .cta-primary:hover { background: var(--green); box-shadow: 0 5px 20px rgba(25,58,17,0.35); }
+  .cta-primary svg { width: 18px; height: 18px; }
+
+  .cta-secondary {
+    width: 100%; padding: 13px;
+    border-radius: var(--radius);
+    background: white;
+    color: var(--text-dim);
+    border: 1.5px solid var(--line);
+    font-size: 14px;
+    font-family: var(--font-body);
+    font-weight: 500;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    transition: background 0.15s, border-color 0.15s;
+    box-shadow: var(--shadow-sm);
+  }
+  .cta-secondary:hover { background: var(--panel-2); border-color: var(--line-strong); }
+  .cta-secondary svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ── Disclaimer ── */
+  .disclaimer {
+    font-size: 11px;
+    color: var(--text-faint);
+    line-height: 1.65;
+    margin-top: 0.5rem;
+  }
+  .disclaimer-strong {
+    font-size: 12.5px;
+    color: var(--text-dim);
+    line-height: 1.65;
+    background: var(--amber-soft);
+    border: 1px solid rgba(201,122,0,0.25);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    margin-top: 0;
+  }
+  .disclaimer-strong strong { color: var(--amber); }
+
+  /* ── Footer note ── */
+  .foot-note {
+    text-align: center;
+    font-size: 11px;
+    color: var(--text-faint);
+    margin-top: 1.25rem;
+    font-family: var(--font-mono);
+    letter-spacing: 0.04em;
+  }
+
+  /* ============================================================
+     MODELOS DE NEGÓCIO
+     ============================================================ */
+  .modelos-section {
+    margin-top: 2.5rem;
+  }
+  .modelos-intro {
+    font-size: 13.5px;
+    color: var(--text-dim);
+    line-height: 1.65;
+    margin-bottom: 1.25rem;
+  }
+
+  .modelo-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 1.5rem;
+  }
+
+  .modelo-card {
+    border: 1.5px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--panel-2);
+    padding: 18px 18px 16px;
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    box-shadow: var(--shadow-sm);
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .modelo-card:hover {
+    border-color: var(--green-border);
+    box-shadow: 0 3px 12px rgba(34,160,69,0.08);
+  }
+  .modelo-card.highlight {
+    border-color: var(--green-border);
+    background: var(--green-softer);
+  }
+
+  .modelo-num {
+    width: 34px; height: 34px; border-radius: 9px;
+    background: var(--green-soft);
+    border: 1px solid var(--green-border);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--green);
+  }
+
+  .modelo-body { flex: 1; }
+  .modelo-name {
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 4px;
+    letter-spacing: -0.01em;
+  }
+  .modelo-desc {
+    font-size: 13px;
+    color: var(--text-dim);
+    line-height: 1.65;
+    margin-bottom: 10px;
+  }
+  .modelo-tags {
+    display: flex; flex-wrap: wrap; gap: 6px;
+  }
+  .modelo-tag {
+    font-size: 11px;
+    font-family: var(--font-mono);
+    font-weight: 500;
+    color: var(--green);
+    background: var(--green-soft);
+    border: 1px solid var(--green-border);
+    padding: 3px 9px;
+    border-radius: 99px;
+  }
+  .modelo-tag.neutral {
+    color: var(--text-faint);
+    background: var(--panel-3);
+    border-color: var(--line);
+  }
+
+  /* ── Diferencial Banner ── */
+  .diferencial-banner {
+    border: 1.5px solid var(--green-border);
+    border-radius: var(--radius-lg);
+    background: linear-gradient(135deg, #F0FAF3 0%, #E8F5EC 100%);
+    padding: 22px 22px 20px;
+    margin-top: 1.75rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .diferencial-banner::before {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 120px; height: 120px;
+    border-radius: 50%;
+    background: rgba(34,160,69,0.08);
+    pointer-events: none;
+  }
+  .diferencial-eyebrow {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--green);
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+  .diferencial-eyebrow .pulse {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--green-mid);
+    box-shadow: 0 0 0 3px rgba(34,160,69,0.18);
+    animation: pulseAnim 2s ease-in-out infinite;
+  }
+  @keyframes pulseAnim {
+    0%, 100% { box-shadow: 0 0 0 3px rgba(34,160,69,0.18); }
+    50% { box-shadow: 0 0 0 6px rgba(34,160,69,0.08); }
+  }
+  .diferencial-title {
+    font-family: var(--font-display);
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.01em;
+    margin-bottom: 14px;
+    line-height: 1.3;
+  }
+  .diferencial-items {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .diferencial-item {
+    display: flex; align-items: flex-start; gap: 11px;
+  }
+  .dif-icon {
+    width: 26px; height: 26px; border-radius: 7px;
+    background: var(--green-soft);
+    border: 1px solid var(--green-border);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .dif-icon svg { width: 13px; height: 13px; stroke: var(--green-mid); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .diferencial-item span {
+    font-size: 13px;
+    color: var(--text-dim);
+    line-height: 1.6;
+    padding-top: 4px;
+  }
+  .diferencial-item strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  /* ── Panel toggle for modelos section ── */
+  .modelos-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 13px 16px;
+    border-radius: 10px;
+    border: 1.5px solid var(--line);
+    background: var(--panel-2);
+    color: var(--text);
+    font-size: 13.5px;
+    font-family: var(--font-body);
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 0.15s, background 0.15s;
+    box-shadow: var(--shadow-sm);
+    margin-top: 2.25rem;
+  }
+  .modelos-toggle:hover { border-color: var(--green-border); background: var(--green-softer); }
+  .modelos-toggle svg { width: 15px; height: 15px; stroke: var(--green-mid); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+  .modelos-toggle .toggle-arrow {
+    margin-left: auto;
+    width: 14px; height: 14px; stroke: var(--text-faint); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+    transition: transform 0.25s;
+  }
+  .modelos-toggle.open .toggle-arrow { transform: rotate(180deg); }
+
+  .modelos-collapsible {
+    display: none;
+    animation: stepIn 0.35s cubic-bezier(.22,1,.36,1);
+  }
+  .modelos-collapsible.open { display: block; }
+
+  /* ── Ganho estimado ── */
+  .ganho-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .ganho-card {
+    border: 1.5px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--panel-2);
+    padding: 16px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    box-shadow: var(--shadow-sm);
+  }
+  .ganho-card.destaque {
+    border-color: var(--green-border);
+    background: var(--green-softer);
+  }
+  .ganho-left { display: flex; flex-direction: column; gap: 3px; flex: 1; }
+  .ganho-modelo {
+    font-family: var(--font-display);
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+  .ganho-desc {
+    font-size: 11.5px;
+    color: var(--text-faint);
+    line-height: 1.5;
+  }
+  .ganho-valor {
+    text-align: right;
+    flex-shrink: 0;
+  }
+  .ganho-valor .val {
+    font-family: var(--font-mono);
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--green);
+    line-height: 1.2;
+  }
+  .ganho-valor .val-sub {
+    font-size: 10.5px;
+    color: var(--text-faint);
+    font-family: var(--font-mono);
+  }
+  .ganho-tag {
+    display: inline-flex;
+    font-size: 10px;
+    font-family: var(--font-mono);
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--green);
+    background: var(--green-soft);
+    border: 1px solid var(--green-border);
+    padding: 2px 8px;
+    border-radius: 99px;
+    margin-top: 4px;
+    width: fit-content;
+  }
+
+  @media (max-width: 480px) {
+    body { padding: 1rem 0.75rem 2.5rem; }
+    .panel { padding: 1.5rem; border-radius: var(--radius); }
+    .intro-title { font-size: 23px; }
+    .question { font-size: 18px; }
+    .result-title { font-size: 21px; }
+    .metric-grid { grid-template-columns: 1fr; }
+    .modelo-card { flex-direction: column; gap: 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="topbar">
+    <div class="topbar-brand">
+      <span class="brand-dot"></span>
+      Energia Solar · Simulador de Economia
+    </div>
+    <div class="topbar-step" id="topbar-step">Início</div>
+  </div>
+
+  <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+
+  <div class="panel">
+
+    <!-- ════════════════════════════════════════
+         INTRO
+         ════════════════════════════════════════ -->
+    <div class="step active" id="step-intro">
+      <div class="eyebrow">
+        <svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        Análise gratuita · ~1 minuto
+      </div>
+      <div class="intro-title">Descubra quanto você pode <em>economizar</em> com energia solar.</div>
+      <div class="intro-sub">Responda 5 perguntas sobre seu consumo e descubra uma estimativa de economia mensal, investimento e tempo de retorno para o seu perfil — sem compromisso.</div>
+      <div class="intro-meta">
+        <div class="intro-meta-item">
+          <span class="num">05</span>
+          <span class="lbl">Perguntas</span>
+        </div>
+        <div class="intro-meta-item">
+          <span class="num">~60s</span>
+          <span class="lbl">Tempo médio</span>
+        </div>
+        <div class="intro-meta-item">
+          <span class="num">100%</span>
+          <span class="lbl">Sem cadastro</span>
+        </div>
+        <div class="intro-meta-item">
+          <span class="num">R$</span>
+          <span class="lbl">Economia estimada</span>
+        </div>
+      </div>
+      <button class="btn-next full" onclick="goTo('step-1')">Iniciar análise →</button>
+
+    </div>
+
+    <!-- ════════════════════════════════════════
+         STEP 1: Tipo de instalação
+         ════════════════════════════════════════ -->
+    <div class="step" id="step-1">
+      <div class="q-tag">Pergunta 1 de 5</div>
+      <div class="question">Qual o tipo da instalação?</div>
+      <div class="options" id="opts-1"></div>
+      <div class="nav">
+        <button class="btn-back" onclick="goTo('step-intro')"><svg viewBox="0 0 24 24"><polyline points="15,18 9,12 15,6"/></svg></button>
+        <button class="btn-next" id="next-1" disabled onclick="goTo('step-2')">Próxima →</button>
+      </div>
+    </div>
+
+    <!-- STEP 2: Valor da conta -->
+    <div class="step" id="step-2">
+      <div class="q-tag">Pergunta 2 de 5</div>
+      <div class="question">Qual o valor médio da sua conta de luz por mês?</div>
+      <div class="options" id="opts-2"></div>
+      <div class="nav">
+        <button class="btn-back" onclick="goTo('step-1')"><svg viewBox="0 0 24 24"><polyline points="15,18 9,12 15,6"/></svg></button>
+        <button class="btn-next" id="next-2" disabled onclick="goTo('step-3')">Próxima →</button>
+      </div>
+    </div>
+
+    <!-- STEP 3: Tipo de telhado -->
+    <div class="step" id="step-3">
+      <div class="q-tag">Pergunta 3 de 5</div>
+      <div class="question">Qual o tipo de telhado ou espaço disponível?</div>
+      <div class="options" id="opts-3"></div>
+      <div class="nav">
+        <button class="btn-back" onclick="goTo('step-2')"><svg viewBox="0 0 24 24"><polyline points="15,18 9,12 15,6"/></svg></button>
+        <button class="btn-next" id="next-3" disabled onclick="goTo('step-4')">Próxima →</button>
+      </div>
+    </div>
+
+    <!-- STEP 4: Sombreamento -->
+    <div class="step" id="step-4">
+      <div class="q-tag">Pergunta 4 de 5</div>
+      <div class="question">O local tem sombreamento relevante (árvores, prédios vizinhos)?</div>
+      <div class="options" id="opts-4"></div>
+      <div class="nav">
+        <button class="btn-back" onclick="goTo('step-3')"><svg viewBox="0 0 24 24"><polyline points="15,18 9,12 15,6"/></svg></button>
+        <button class="btn-next" id="next-4" disabled onclick="goTo('step-5')">Próxima →</button>
+      </div>
+    </div>
+
+    <!-- STEP 5: Consumo futuro -->
+    <div class="step" id="step-5">
+      <div class="q-tag">Pergunta 5 de 5</div>
+      <div class="question">Você imagina aumentar seu consumo nos próximos anos (ex.: carro elétrico, ar-condicionado)?</div>
+      <div class="options" id="opts-5"></div>
+      <div class="nav">
+        <button class="btn-back" onclick="goTo('step-4')"><svg viewBox="0 0 24 24"><polyline points="15,18 9,12 15,6"/></svg></button>
+        <button class="btn-next" id="next-5" disabled onclick="showResult()">Ver resultado →</button>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════
+         RESULTADO
+         ════════════════════════════════════════ -->
+    <div class="step" id="step-result">
+      <div class="result-head">
+        <div id="result-badge"></div>
+        <div class="result-title" id="result-title"></div>
+        <div class="result-msg" id="result-msg"></div>
+      </div>
+
+      <div class="section-label">Indicadores estimados</div>
+      <div class="metric-grid" id="result-metrics"></div>
+
+
+      <div class="section-label">Leitura do cenário</div>
+      <div class="insight-box"><p id="result-insight"></p></div>
+
+      <div class="section-label">Estimativa de ganho mensal</div>
+      <div id="result-ganho"></div>
+
+      <div class="disclaimer disclaimer-strong">⚠ <strong>Resultado estimado, não é um orçamento fechado.</strong> Os valores de dimensionamento, investimento, economia e payback são calculados a partir das respostas informadas e servem como uma base inicial. O dimensionamento exato do seu sistema depende de uma análise técnica no local (consumo real, orientação e estado do telhado, rede elétrica disponível).</div>
+
+      <div class="diferencial-banner">
+        <div class="diferencial-eyebrow">
+          <span class="pulse"></span>
+          Em todo projeto Photons
+        </div>
+        <div class="diferencial-title">Projeto técnico, homologação e suporte incluídos.</div>
+        <div class="diferencial-items">
+          <div class="diferencial-item">
+            <div class="dif-icon"><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg></div>
+            <span><strong>Projeto assinado por engenheiro responsável</strong> — dimensionamento técnico real, não apenas uma estimativa online.</span>
+          </div>
+          <div class="diferencial-item">
+            <div class="dif-icon"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div>
+            <span><strong>Homologação junto à concessionária</strong> incluída, sem dor de cabeça pra você.</span>
+          </div>
+          <div class="diferencial-item">
+            <div class="dif-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg></div>
+            <span><strong>Garantia dos equipamentos e da instalação</strong>, com suporte técnico durante toda a vida útil do sistema.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="cta-row">
+        <a class="cta-primary" id="whatsapp-link" href="#" target="_blank">
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.114.553 4.1 1.522 5.828L.057 23.427a.5.5 0 00.609.61l5.71-1.488A11.95 11.95 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.818a9.808 9.808 0 01-5.003-1.366l-.36-.213-3.713.967.995-3.61-.234-.372A9.818 9.818 0 012.182 12C2.182 6.57 6.57 2.182 12 2.182S21.818 6.57 21.818 12 17.43 21.818 12 21.818z"/></svg>
+          Falar com especialista no WhatsApp
+        </a>
+        <button class="cta-secondary" onclick="restart()">
+          <svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+          Simular novamente
+        </button>
+      </div>
+
+      <div class="foot-note">ESTIMATIVA_INDICATIVA · ENERGIA SOLAR</div>
+    </div>
+
+  </div><!-- /.panel -->
+
+  <footer class="site-footer">
+    <img src="data:image/png;base64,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" alt="Photons Energia" class="footer-img" />
+  </footer>
+</div><!-- /.app -->
+
+<script>
+/* ============================================================
+   DATA
+   ============================================================ */
+const QUESTIONS = {
+  1: { field: 'tipo_instalacao', options: ['Residencial', 'Comercial', 'Industrial', 'Rural'] },
+  2: { field: 'conta_luz', options: ['Até R$300', 'R$300 a R$600', 'R$600 a R$1.500', 'Acima de R$1.500'] },
+  3: { field: 'telhado', options: ['Cerâmico', 'Fibrocimento', 'Metálico', 'Laje / Solo'] },
+  4: { field: 'sombreamento', options: ['Não', 'Não sei', 'Sim'] },
+  5: { field: 'aumento_futuro', options: ['Sim', 'Não'] }
+};
+
+const PROGRESS = {
+  'step-intro': 0,
+  'step-1': 12,
+  'step-2': 30,
+  'step-3': 48,
+  'step-4': 66,
+  'step-5': 84,
+  'step-result': 100
+};
+const STEP_LABEL = {
+  'step-intro': 'Início',
+  'step-1': 'Etapa 1 de 5',
+  'step-2': 'Etapa 2 de 5',
+  'step-3': 'Etapa 3 de 5',
+  'step-4': 'Etapa 4 de 5',
+  'step-5': 'Etapa 5 de 5',
+  'step-result': 'Resultado'
+};
+
+const WHATSAPP = '5519999269393';
+
+const RESULTS = {
+  baixo: {
+    badgeLabel: 'Economia inicial',
+    title: 'Sua conta já comporta um primeiro sistema de energia solar.',
+    msg: 'Com o consumo informado, um sistema solar já começa a gerar economia todo mês — e o investimento tende a se pagar ao longo dos anos seguintes.',
+    insight: 'Mesmo em sistemas menores, a energia solar já reduz sua conta de luz desde o primeiro mês de operação. Os resultados apresentados são estimativas baseadas no perfil informado.'
+  },
+  medio: {
+    badgeLabel: 'Boa economia',
+    title: 'Seu perfil de consumo é um bom cenário para energia solar.',
+    msg: 'Com o consumo e o espaço disponível informados, o sistema solar tende a gerar uma economia mensal relevante, com retorno do investimento em um prazo competitivo.',
+    insight: 'Seu consumo já justifica um sistema de porte médio, com uma relação bastante favorável entre <strong>investimento</strong> e <strong>economia mensal gerada</strong>.'
+  },
+  alto: {
+    badgeLabel: 'Excelente economia',
+    title: 'Excelente cenário para energia solar.',
+    msg: 'Seu consumo, o espaço disponível e as condições do local formam um cenário muito favorável — o sistema solar tende a gerar uma economia mensal expressiva com retorno rápido do investimento.',
+    insight: 'Quanto maior o consumo atual, maior o <strong>impacto da energia solar</strong> na sua conta — e, proporcionalmente, mais rápido tende a ser o <strong>retorno do investimento</strong>.'
+  }
+};
+
+const BADGE_ICON = {
+  alto: '<svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>',
+  medio: '<svg viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>',
+  baixo: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
+};
+
+const METRIC_ICONS = [
+  '<svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>',
+  '<svg viewBox="0 0 24 24"><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/><circle cx="12" cy="12" r="5"/></svg>',
+  '<svg viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>',
+  '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>'
+];
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const answers = {};
+
+/* ============================================================
+   RENDER OPTIONS
+   ============================================================ */
+function renderOptions() {
+  Object.entries(QUESTIONS).forEach(([step, q]) => {
+    const container = document.getElementById('opts-' + step);
+    container.innerHTML = q.options.map((opt, i) => `
+      <button class="opt-btn" onclick="select(${step},'${q.field}',this,'${opt.replace(/'/g, "\\'")}')">
+        <span class="opt-label">
+          <span class="opt-idx">${String(i + 1).padStart(2, '0')}</span>
+          <span>${opt}</span>
+        </span>
+        <span class="check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></span>
+      </button>
+    `).join('');
+  });
+}
+
+/* ============================================================
+   NAVIGATION
+   ============================================================ */
+function goTo(id) {
+  document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.getElementById('progress-fill').style.width = (PROGRESS[id] ?? 0) + '%';
+  document.getElementById('topbar-step').textContent = STEP_LABEL[id] ?? '';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function select(step, field, btn, value) {
+  const parent = btn.closest('.options');
+  parent.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  answers[field] = value;
+  const nxt = document.getElementById('next-' + step);
+  if (nxt) nxt.disabled = false;
+}
+
+/* ============================================================
+   CÁLCULO DE DIMENSIONAMENTO E ECONOMIA
+   ATENÇÃO: as constantes abaixo (tarifa média, geração por kWp,
+   custo por kWp) são ASSUNÇÕES DE MERCADO — ajustar para os
+   valores reais praticados pela Photons antes de publicar.
+   ============================================================ */
+function calcMetrics() {
+  const tipo           = answers.tipo_instalacao || 'Residencial';
+  const contaFaixa      = answers.conta_luz        || 'Até R$300';
+  const telhado         = answers.telhado          || 'Cerâmico';
+  const sombreamento    = answers.sombreamento     || 'Não';
+  const aumentoFuturo   = answers.aumento_futuro   || 'Não';
+
+  // ── Tarifa média por tipo de instalação (R$/kWh, com impostos) ──
+  // AJUSTAR conforme a tarifa real da concessionária de atuação
+  const TARIFA = {
+    'Residencial': 0.85,
+    'Comercial':   0.90,
+    'Industrial':  0.75,
+    'Rural':       0.70
+  };
+
+  // ── Valor médio da conta por faixa (ponto médio da faixa) ──
+  const CONTA_MEDIA = {
+    'Até R$300':        250,
+    'R$300 a R$600':    450,
+    'R$600 a R$1.500':  1000,
+    'Acima de R$1.500': 2000
+  };
+
+  // ── Geração média por kWp instalado na região (kWh/kWp/mês) ──
+  // AJUSTAR conforme a irradiação real da região de atuação
+  const GERACAO_KWP_MES = 130;
+
+  // ── Fator de perda por sombreamento ──
+  const SOMBRA_FATOR = { 'Não': 1.0, 'Não sei': 0.92, 'Sim': 0.82 };
+
+  // ── Fator líquido de economia (Fio B + perdas do sistema) ──
+  const FATOR_LIQUIDO = 0.90;
+
+  // ── Ajuste de custo conforme complexidade do telhado ──
+  const TELHADO_FATOR = { 'Cerâmico': 1.05, 'Fibrocimento': 1.05, 'Metálico': 1.0, 'Laje / Solo': 1.0 };
+
+  const tarifa      = TARIFA[tipo];
+  const contaMedia  = CONTA_MEDIA[contaFaixa];
+  const sombraFator = SOMBRA_FATOR[sombreamento];
+
+  // Consumo estimado em kWh a partir do valor da conta (+ margem se espera aumentar consumo)
+  let consumoKwh = contaMedia / tarifa;
+  if (aumentoFuturo === 'Sim') consumoKwh *= 1.15;
+
+  // Potência necessária (kWp), considerando perdas por sombreamento
+  const geracaoEfetivaKwp = GERACAO_KWP_MES * sombraFator;
+  let kwpNecessario = consumoKwh / geracaoEfetivaKwp;
+  kwpNecessario = Math.max(2, Math.round(kwpNecessario * 2) / 2); // arredonda p/ 0,5 kWp, mínimo 2
+
+  // Custo por kWp com desconto por escala (sistemas maiores custam menos por kWp)
+  // Valores próprios da Photons (ajustados em ago/2026)
+  let custoPorKwp;
+  if (kwpNecessario < 5)  custoPorKwp = 2850;
+  else if (kwpNecessario < 10) custoPorKwp = 2550;
+  else if (kwpNecessario < 20) custoPorKwp = 2300;
+  else custoPorKwp = 2150;
+
+  const investimento = Math.round(kwpNecessario * custoPorKwp * TELHADO_FATOR[telhado]);
+
+  // Geração mensal real do sistema dimensionado
+  const geracaoMensalKwh = kwpNecessario * geracaoEfetivaKwp;
+
+  // Economia mensal (limitada ao valor da conta, líquida de Fio B/perdas)
+  const economiaBruta  = geracaoMensalKwh * tarifa;
+  const economiaMensal = Math.round(Math.min(economiaBruta, contaMedia) * FATOR_LIQUIDO);
+
+  const percentualReducao = Math.round((economiaMensal / contaMedia) * 100);
+  const paybackAnos = economiaMensal > 0 ? +(investimento / (economiaMensal * 12)).toFixed(1) : null;
+
+  // Nível do resultado: derivado diretamente do payback estimado, para que o
+  // badge sempre reflita os números calculados (nada de pontuação separada)
+  const level = paybackAnos !== null && paybackAnos <= 4 ? 'alto'
+              : paybackAnos !== null && paybackAnos <= 6.5 ? 'medio'
+              : 'baixo';
+
+  return { kwpNecessario, investimento, economiaMensal, percentualReducao, paybackAnos, level };
+}
+
+/* ============================================================
+   RESULT RENDER
+   ============================================================ */
+function showResult() {
+  const { kwpNecessario, investimento, economiaMensal, percentualReducao, paybackAnos, level } = calcMetrics();
+  const r = RESULTS[level];
+
+  function fmtReais(val) {
+    return val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+  }
+
+  document.getElementById('result-badge').innerHTML =
+    `<span class="badge badge-${level}">${BADGE_ICON[level]} ${r.badgeLabel}</span>`;
+  document.getElementById('result-title').textContent = r.title;
+  document.getElementById('result-msg').textContent = r.msg;
+  document.getElementById('result-insight').innerHTML = r.insight;
+
+  const secondaryMetrics = [
+    { label: 'Potência estimada do sistema', value: `${kwpNecessario} kWp` },
+    { label: 'Investimento estimado', value: fmtReais(investimento) },
+    { label: 'Redução estimada na conta', value: `${percentualReducao}%` },
+    { label: 'Payback estimado', value: paybackAnos ? `${paybackAnos.toLocaleString('pt-BR')} anos` : '—' }
+  ];
+
+  const grid = document.getElementById('result-metrics');
+  grid.innerHTML = secondaryMetrics.map((m, i) => `
+    <div class="metric-card">
+      <div class="metric-icon">${METRIC_ICONS[i]}</div>
+      <div class="metric-label">${m.label}</div>
+      <div class="metric-val">${m.value}</div>
+    </div>`).join('');
+
+  const ganhoEl = document.getElementById('result-ganho');
+  ganhoEl.innerHTML = `
+    <div class="ganho-grid">
+      <div class="ganho-card destaque">
+        <div class="ganho-left">
+          <div class="ganho-modelo">Economia mensal estimada</div>
+          <div class="ganho-desc">Valor aproximado de redução na sua conta de luz, todo mês, com o sistema dimensionado para o seu perfil.</div>
+          <span class="ganho-tag">≈ ${percentualReducao}% da conta atual</span>
+        </div>
+        <div class="ganho-valor">
+          <div class="val">${fmtReais(economiaMensal)}</div>
+          <div class="val-sub">/mês estimado</div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const msgWA = encodeURIComponent(`Olá! Fiz o simulador de energia solar e quero entender melhor meu resultado: ${r.badgeLabel} (sistema estimado de ${kwpNecessario} kWp, economia mensal estimada de ${fmtReais(economiaMensal)}, payback de ${paybackAnos ?? '-'} anos). Gostaria de solicitar uma análise técnica.`);
+  document.getElementById('whatsapp-link').href = `https://wa.me/${WHATSAPP}?text=${msgWA}`;
+
+  goTo('step-result');
+}
+
+/* ============================================================
+   RESTART
+   ============================================================ */
+function restart() {
+  Object.keys(answers).forEach(k => delete answers[k]);
+  document.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('selected'));
+  Object.keys(QUESTIONS).forEach(step => {
+    const el = document.getElementById('next-' + step);
+    if (el) el.disabled = true;
+  });
+  goTo('step-intro');
+}
+
+/* ============================================================
+   INIT
+   ============================================================ */
+renderOptions();
+</script>
+</body>
+</html>
